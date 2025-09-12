@@ -1,4 +1,4 @@
-from parselog import TestOutcome, TestResult, RunResult
+from parselog import TestOutcome, TestResult, RunResult, JobResult
 from typing import Generic, TypeVar
 import abc
 import unittest
@@ -161,10 +161,29 @@ perf_bench/bm_fft.py: 53554.00 0.0000 191208.87 0.0000
 """,
         RunResult.NotValid,
     )]
+
+
+def interleaved(*iters):
+    remaining = dict(enumerate(map(iter, iters)))
+    while remaining:
+        for k in list(remaining.keys()):
+            try:
+                yield next(remaining[k])
+            except StopIteration:
+                del remaining[k]
+
+
+class JobResultTest(BaseTest.ParseTypology):
+    parse = JobResult.parse
+    paratypes = [(
+        "\n".join(a for a,b in RunResultTest.paratypes),
+        JobResult(runs = [b for a,b in RunResultTest.paratypes])
+    ),
+    (
+        "\n".join(a for a,b in interleaved(RunResultTest.paratypes, RunResultTest.contratypes)),
+        JobResult(runs = [b for a,b in RunResultTest.paratypes])
     )]
     contratypes = []
-
-
 
 
 
