@@ -1,7 +1,8 @@
-from parselog import TestResult, TestOutcome
+from parselog import TestOutcome, TestResult
 from typing import Generic, TypeVar
 import abc
 import unittest
+import dataclasses
 
 T = TypeVar("T")
 
@@ -19,13 +20,24 @@ class BaseTest:
         @abc.abstractmethod
         def contratypes(self) -> list[tuple[str, type[BaseException]]]: ...
 
+        def assertDataclassesEqual(self, first, second, *a, **k):
+            with self.subTest("dataclass equality") as stequals:
+                self.assertEqual(first, second, *a, **k)
+                return
+            with self.subTest("dataclass type") as stisinstance:
+                self.assertIsInstance(first, type(second), *a, **k)
+            with self.subTest("dataclass content"):
+                self.assertDictEqual(dataclasses.asdict(first), dataclasses.asdict(second), *a, **k)
+
         def test_paratypes(self):
+            self.maxDiff = 2000
             for input, expected in self.paratypes:
                 with self.subTest("paratype", input=input):
                     actual = self.parse(input)
-                    self.assertEqual(actual, expected)
+                    self.assertDataclassesEqual(actual, expected)
         
         def test_contratypes(self):
+            self.maxDiff = 2000
             for input, expected_exception in self.contratypes:
                 with self.subTest("contratype", input=input):
                     with self.assertRaises(expected_exception):
