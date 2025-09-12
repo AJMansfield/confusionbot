@@ -138,37 +138,29 @@ FAIL  thread/stress_aes.py
             n_failed = 1,
             tests_failed = ["thread/stress_aes.py"],
         )
+    )]
+    contratypes = [(
+        """\
+make: Leaving directory '/home/runner/work/micropython/micropython/ports/unix'
+multi_net/asyncio_tcp_client_rst.py on micropython|micropython: pass
+multi_net/asyncio_tcp_close_write.py on micropython|micropython: pass
+multi_net/asyncio_tcp_readall.py on micropython|micropython: pass
+28 tests performed
+28 tests passed
+1 tests skipped: multi_net/sslcontext_getpeercert.py
+""",
+        RunResult.NotValid,
     ),(
         """\
-Run source tools/ci.sh && ci_unix_standard_run_tests
-  source tools/ci.sh && ci_unix_standard_run_tests
-  shell: /usr/bin/bash -e {0}
-make: Entering directory '/home/runner/work/micropython/micropython/ports/unix'
-Use make V=1 or set BUILD_VERBOSE in your environment to increase build verbosity.
-ulimit -n 1024 && cd /home/anson/mpy/micropython/tests && MICROPY_MICROPYTHON='/home/anson/mpy/micropython/ports/unix/build-USER/micropython' ./run-tests.py --result-dir /home/anson/mpy/micropython/tests/results/unix-USER -i basics/class
-platform=linux arch=x64 thread=unsafe float=64-bit unicode
-pass  basics/class2.py 
-pass  basics/class_inherit1.py 
-pass  basics/class_setname_hazard.py 
-3 tests performed (3 individual testcases)
-3 tests passed
+N=1000 M=1000 n_average=1
+perf_bench/bm_chaos.py: 32817.00 0.0000 30472.01 0.0000
+perf_bench/bm_fannkuch.py: 72422.00 0.0000 110.46 0.0000
+perf_bench/bm_fft.py: 53554.00 0.0000 191208.87 0.0000
+24 tests performed
+24 tests passed
 """,
-        RunResult(
-            cmdline = "ulimit -n 1024 && cd /home/anson/mpy/micropython/tests && MICROPY_MICROPYTHON='/home/anson/mpy/micropython/ports/unix/build-USER/micropython' ./run-tests.py --result-dir /home/anson/mpy/micropython/tests/results/unix-USER -i basics/class",
-            platform = "platform=linux arch=x64 thread=unsafe float=64-bit unicode",
-            tests = [
-                TestResult(outcome=TestOutcome.PASS, test="basics/class2.py",),
-                TestResult(outcome=TestOutcome.PASS, test="basics/class_inherit1.py",),
-                TestResult(outcome=TestOutcome.PASS, test="basics/class_setname_hazard.py"),
-            ],
-            n_performed = 3,
-            n_testcases = 3,
-            n_passed = 3,
-            n_skipped = 0,
-            tests_skipped = [],
-            n_failed = 0,
-            tests_failed = [],
-        )
+        RunResult.NotValid,
+    )]
     )]
     contratypes = []
 
