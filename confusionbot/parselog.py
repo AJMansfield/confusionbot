@@ -1,7 +1,8 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import ClassVar
+import warnings
 
 class TestOutcome(str, Enum):
     PASS = "pass"
@@ -35,3 +36,94 @@ class TestResult:
         self.unittest_ran = self.unittest_ran and int(self.unittest_ran)
         self.unittest_skipped = self.unittest_skipped and int(self.unittest_skipped)
         self.unittest_failed = self.unittest_failed and int(self.unittest_failed)
+
+
+@dataclass
+class RunResult:
+    cmdline: str
+    platform: str
+    tests: list[TestResult]
+    n_performed: int
+    n_testcases: int
+    n_passed: int = 0
+    n_skipped: int = 0
+    tests_skipped: list[str] = field(default_factory=list)
+    n_failed: int = 0
+    tests_failed: list[str] = field(default_factory=list)
+
+    class NotValid(Exception):
+        pass
+
+    cmdline_re: ClassVar[re.Pattern] = re.compile(r"^(?P<cmdline>.*run-tests.py.*)$")
+    platform_re: ClassVar[re.Pattern] = re.compile(r"^(?P<platform>platform=.*)$")
+    # tests use TestResult
+    performed_re: ClassVar[re.Pattern] = re.compile(r"^(?P<n_performed>\d+) tests performed \((?P<n_testcases>\d+) individual testcases\)$")
+    passed_re: ClassVar[re.Pattern] = re.compile(r"^(?P<n_passed>\d+) tests passed$")
+    skipped_re: ClassVar[re.Pattern] = re.compile(r"^(?P<n_skipped>\d+) tests skipped: (?P<tests_skipped>.*?) ?$")
+    failed_re: ClassVar[re.Pattern] = re.compile(r"^(?P<n_failed>\d+) tests failed: (?P<tests_failed>.*?) ?$")
+
+    @classmethod
+    def parse(cls, input:str) -> 'RunResult':
+        lines = input.splitlines()
+        test_results = []
+        run_result = {'tests': test_results}
+        line_num = 0
+        while line_num < len(lines):
+            if m := cls.cmdline_re.match(lines[line_num]):
+                run_result.update(m.groupdict())
+                line_num += 1
+                break
+            else:
+                warnings.warn(f"skipped lines[{line_num}]={lines[line_num]!r}")
+                line_num += 1
+        else:
+            raise cls.NotValid
+
+        if line_num < len(lines) and (m := cls.platform_re.match(lines[line_num])):
+            run_result.update(m.groupdict())
+            line_num += 1
+        else:
+            raise cls.NotValid
+
+        while line_num < len(lines):
+            try:
+                result = TestResult.parse(lines[line_num])
+            except TestResult.NotValid:
+                break
+            else:
+                test_results.append(result)
+                line_num += 1
+        else:
+            raise cls.NotValid
+        
+        if line_num < len(lines) and (m := cls.performed_re.match(lines[line_num])):
+            run_result.update(m.groupdict())
+            line_num += 1
+        else:
+            raise cls.NotValid
+        
+        if line_num < len(lines) and (m := cls.passed_re.match(lines[line_num])):
+            run_result.update(m.groupdict())
+            line_num += 1
+        else:
+            raise cls.NotValid
+        
+        if line_num < len(lines) and (m := cls.skipped_re.match(lines[line_num])):
+            run_result.update(m.groupdict())
+            line_num += 1
+        
+        if line_num < len(lines) and (m := cls.failed_re.match(lines[line_num])):
+            run_result.update(m.groupdict())
+            line_num += 1
+        
+        return cls(**run_result)
+    
+    
+    def __post_init__(self):
+        self.n_performed = int(self.n_performed)
+        self.n_testcases = int(self.n_testcases)
+        self.n_passed = int(self.n_passed)
+        self.n_skipped = int(self.n_skipped) if isinstance(self.n_skipped, str) else self.n_failed
+        self.tests_skipped = self.tests_skipped.split(" ") if isinstance(self.tests_skipped, str) else self.tests_skipped
+        self.n_failed = int(self.n_failed) if isinstance(self.n_failed, str) else self.n_failed
+        self.tests_failed = self.tests_failed.split(" ") if isinstance(self.tests_failed, str) else self.tests_failed
