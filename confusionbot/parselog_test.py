@@ -1,4 +1,4 @@
-from parselog import TestOutcome, TestResult, RunResult, JobResult
+from .parselog import TestOutcome, TestResult, RunResult, JobResult
 from typing import Generic, TypeVar
 import abc
 import unittest
@@ -31,7 +31,7 @@ class BaseTest:
                 self.assertDictEqual(dataclasses.asdict(first), dataclasses.asdict(second), *a, **k)
 
         def test_paratypes(self):
-            self.maxDiff = 2000
+            self.maxDiff = 5000
             if len(self.paratypes) == 0:
                 self.skipTest("no paratypes")
             for input, expected in self.paratypes:
@@ -40,7 +40,7 @@ class BaseTest:
                     self.assertDataclassesEqual(actual, expected)
         
         def test_contratypes(self):
-            self.maxDiff = 2000
+            self.maxDiff = 5000
             if len(self.contratypes) == 0:
                 self.skipTest("no contratypes")
             for input, expected_exception in self.contratypes:
@@ -138,6 +138,39 @@ FAIL  thread/stress_aes.py
             n_failed = 1,
             tests_failed = ["thread/stress_aes.py"],
         )
+    ),(
+        """\
+##[group]Run source tools/ci.sh && ci_unix_minimal_run_tests
+source tools/ci.sh && ci_unix_minimal_run_tests
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+platform=linux
+skip  basics/builtin_pow3_intbig.py
+skip  basics/bytes_add_array.py
+skip  basics/bytes_add_bytearray.py
+3 tests performed (0 individual testcases)
+3 tests skipped: basics/builtin_pow3_intbig.py basics/bytes_add_array.py basics/bytes_add_bytearray.py 
+""",
+        RunResult(
+            cmdline = "source tools/ci.sh && ci_unix_minimal_run_tests",
+            platform = "platform=linux",
+            tests = [
+                TestResult(outcome=TestOutcome.SKIP, test="basics/builtin_pow3_intbig.py",),
+                TestResult(outcome=TestOutcome.SKIP, test="basics/bytes_add_array.py",),
+                TestResult(outcome=TestOutcome.SKIP, test="basics/bytes_add_bytearray.py",),
+            ],
+            n_performed = 3,
+            n_testcases = 0,
+            n_passed = 0,
+            n_skipped = 3,
+            tests_skipped = [
+                "basics/builtin_pow3_intbig.py",
+                "basics/bytes_add_array.py",
+                "basics/bytes_add_bytearray.py",
+            ],
+            n_failed = 0,
+            tests_failed = [],
+        )
     )]
     contratypes = [(
         """\
@@ -158,6 +191,11 @@ perf_bench/bm_fannkuch.py: 72422.00 0.0000 110.46 0.0000
 perf_bench/bm_fft.py: 53554.00 0.0000 191208.87 0.0000
 24 tests performed
 24 tests passed
+""",
+        RunResult.NotValid,
+    ),(
+        """\
+oipdfgno98e5987dsfgibuyn
 """,
         RunResult.NotValid,
     )]
