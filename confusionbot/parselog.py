@@ -137,3 +137,25 @@ class RunResult:
         self.tests_skipped = self.tests_skipped.split(" ") if isinstance(self.tests_skipped, str) else self.tests_skipped
         self.n_failed = int(self.n_failed) if isinstance(self.n_failed, str) else self.n_failed
         self.tests_failed = self.tests_failed.split(" ") if isinstance(self.tests_failed, str) else self.tests_failed
+
+@dataclass
+class JobResult:
+    runs: list[RunResult]
+
+    demark_re = re.compile(
+        r"\n".join([
+            RunResult.cmdline_re.pattern,
+            RunResult.platform_re.pattern,
+            TestResult.overall_re
+        ]),
+        flags = re.MULTILINE,
+    )
+
+    @classmethod
+    def parse(cls, input:str) -> 'JobResult':
+        runs = []
+        for demark in cls.demark_re.finditer(input):
+            runs.append(
+                RunResult.parse(input[demark.start():])
+            )
+        return JobResult(runs=runs)
