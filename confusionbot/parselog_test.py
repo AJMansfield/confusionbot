@@ -31,6 +31,8 @@ class BaseTest:
 
         def test_paratypes(self):
             self.maxDiff = 2000
+            if len(self.paratypes) == 0:
+                self.skipTest("no paratypes")
             for input, expected in self.paratypes:
                 with self.subTest("paratype", input=input):
                     actual = self.parse(input)
@@ -38,6 +40,8 @@ class BaseTest:
         
         def test_contratypes(self):
             self.maxDiff = 2000
+            if len(self.contratypes) == 0:
+                self.skipTest("no contratypes")
             for input, expected_exception in self.contratypes:
                 with self.subTest("contratype", input=input):
                     with self.assertRaises(expected_exception):
