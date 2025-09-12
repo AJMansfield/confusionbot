@@ -17,8 +17,9 @@ class TestResult:
     unittest_skipped: int|None = None
     unittest_failed: int|None = None
 
+    @dataclass
     class NotValid(Exception):
-        pass
+        line: str
 
     unittest_re: ClassVar[str] = r"unittest: (?:(?:(?P<unittest_ran>\d+) ran|(?P<unittest_skipped>\d+) skipped|(?P<unittest_failed>\d+) failed)(?:, )?){1,3}"
     overall_re: ClassVar[str] = r"^(?P<outcome>pass|skip|FAIL) *(?P<test>.*?) (?:\(" + unittest_re + r"\))? *$"
@@ -51,8 +52,17 @@ class RunResult:
     n_failed: int = 0
     tests_failed: list[str] = field(default_factory=list)
 
+    @dataclass
     class NotValid(Exception):
-        pass
+        line: str
+        line_no: int
+        expr: str = None
+
+    @dataclass
+    class LinesSkipped(Warning):
+        line: str
+        line_no: int
+        expr: str = None
 
     cmdline_re: ClassVar[re.Pattern] = re.compile(r"^(?P<cmdline>.*run-tests.py.*)$")
     platform_re: ClassVar[re.Pattern] = re.compile(r"^(?P<platform>platform=.*)$")
@@ -74,16 +84,16 @@ class RunResult:
                 line_num += 1
                 break
             else:
-                warnings.warn(f"skipped lines[{line_num}]={lines[line_num]!r}")
+                warnings.warn(cls.LinesSkipped(lines[line_num], line_num, cls.cmdline_re))
                 line_num += 1
         else:
-            raise cls.NotValid
+            raise cls.NotValid(lines, -1, cls.cmdline_re)
 
         if line_num < len(lines) and (m := cls.platform_re.match(lines[line_num])):
             run_result.update(m.groupdict())
             line_num += 1
         else:
-            raise cls.NotValid
+            raise cls.NotValid(lines[line_num], line_num, cls.platform_re)
 
         while line_num < len(lines):
             try:
@@ -94,19 +104,19 @@ class RunResult:
                 test_results.append(result)
                 line_num += 1
         else:
-            raise cls.NotValid
+            raise cls.NotValid(lines, -1, TestResult.regex)
         
         if line_num < len(lines) and (m := cls.performed_re.match(lines[line_num])):
             run_result.update(m.groupdict())
             line_num += 1
         else:
-            raise cls.NotValid
+            raise cls.NotValid(lines[line_num], line_num, cls.performed_re)
         
         if line_num < len(lines) and (m := cls.passed_re.match(lines[line_num])):
             run_result.update(m.groupdict())
             line_num += 1
         else:
-            raise cls.NotValid
+            raise cls.NotValid(lines[line_num], line_num, cls.passed_re)
         
         if line_num < len(lines) and (m := cls.skipped_re.match(lines[line_num])):
             run_result.update(m.groupdict())
