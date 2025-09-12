@@ -1,4 +1,4 @@
-from .parselog import TestOutcome, TestResult, RunResult, JobResult
+from .parselog import TestOutcome, TestResult, BatchResult, JobResult
 from typing import Generic, TypeVar
 import abc
 import unittest
@@ -66,15 +66,16 @@ class TestResultTest(BaseTest.ParseTypology):
         ("SKIP  basics/namedtuple_asdict.py ",   TestResult.NotValid),
         ("fail  thread/stress_aes.py ",          TestResult.NotValid),
         ("FAIL",                                 TestResult.NotValid),
+        ('pass  �\\x00\\x00\\x00\\x00\\x00�\\x1f�\\x11�\\x7f\\x00\\x00\\x18_�\\x00\\x00\\x00\\x00\\x00�t�\\x11�\\x7f\\x00\\x00\\x18_�\\x00\\x00\\x00\\x00\\x00pǳ\\x00\\x00\\x00\\x00\\x00�Z�\\x00\\x00\\x00\\x00\\x00�\\x1f�\\x11�\\x7f\\x00\\x00\\x18_�\\x00\\x00\\x00\\x00\\x00p\\x19�\\x11�\\x7f\\x00\\x00\\x18_�\\x00\\x00\\x00\\x00\\x00pǳ\\x00\\x00\\x00\\x00\\x00�Z�\\x00\\x00\\x00\\x00\\x00�\\x1f�\\x11�\\x7f\\x00\\x00\\x18_�\\x00\\x00\\x00\\x00\\x00�ſ\\x11�\\x7f\\x00\\x00\\x18_�\\x00\\x00\\x00\\x00\\x00pǳ\\x00\\x00\\x00\\x00\\x00�Z�\\x00\\x00\\x00\\x00\\x00�\\x1f�\\x11�\\x7fmicropython/meminfo_mark.py', TestResult.NotValid)
     ]
 
 
-class RunResultTest(BaseTest.ParseTypology):
+class BatchResultTest(BaseTest.ParseTypology):
     def setUp(self):
-        warnings.filterwarnings(action="ignore", category=RunResult.LinesSkipped)
+        warnings.filterwarnings(action="ignore", category=BatchResult.LinesSkipped)
         return super().setUp()
     
-    parse = RunResult.parse
+    parse = BatchResult.parse
     paratypes = [(
         """\
 Run source tools/ci.sh && ci_unix_standard_run_tests
@@ -90,7 +91,7 @@ pass  basics/class_setname_hazard.py
 3 tests performed (3 individual testcases)
 3 tests passed
 """,
-        RunResult(
+        BatchResult(
             cmdline = "ulimit -n 1024 && cd /home/anson/mpy/micropython/tests && MICROPY_MICROPYTHON='/home/anson/mpy/micropython/ports/unix/build-USER/micropython' ./run-tests.py --result-dir /home/anson/mpy/micropython/tests/results/unix-USER -i basics/class",
             platform = "platform=linux arch=x64 thread=unsafe float=64-bit unicode",
             tests = [
@@ -120,7 +121,7 @@ FAIL  thread/stress_aes.py
 1 tests skipped: basics/namedtuple_asdict.py 
 1 tests failed: thread/stress_aes.py 
 """,
-        RunResult(
+        BatchResult(
             cmdline = "cd ../../tests && MICROPY_MICROPYTHON=../ports/unix/build-coverage/micropython ./run-tests.py",
             platform = "platform=linux arch=x64 thread=unsafe float=64-bit unicode",
             tests = [
@@ -151,7 +152,7 @@ skip  basics/bytes_add_bytearray.py
 3 tests performed (0 individual testcases)
 3 tests skipped: basics/builtin_pow3_intbig.py basics/bytes_add_array.py basics/bytes_add_bytearray.py 
 """,
-        RunResult(
+        BatchResult(
             cmdline = "source tools/ci.sh && ci_unix_minimal_run_tests",
             platform = "platform=linux",
             tests = [
@@ -182,7 +183,7 @@ multi_net/asyncio_tcp_readall.py on micropython|micropython: pass
 28 tests passed
 1 tests skipped: multi_net/sslcontext_getpeercert.py
 """,
-        RunResult.NotValid,
+        BatchResult.NotValid,
     ),(
         """\
 N=1000 M=1000 n_average=1
@@ -192,12 +193,12 @@ perf_bench/bm_fft.py: 53554.00 0.0000 191208.87 0.0000
 24 tests performed
 24 tests passed
 """,
-        RunResult.NotValid,
+        BatchResult.NotValid,
     ),(
         """\
 oipdfgno98e5987dsfgibuyn
 """,
-        RunResult.NotValid,
+        BatchResult.NotValid,
     )]
 
 
@@ -214,12 +215,12 @@ def interleaved(*iters):
 class JobResultTest(BaseTest.ParseTypology):
     parse = JobResult.parse
     paratypes = [(
-        "\n".join(a for a,b in RunResultTest.paratypes),
-        JobResult(runs = [b for a,b in RunResultTest.paratypes])
+        "\n".join(a for a,b in BatchResultTest.paratypes),
+        JobResult(runs = [b for a,b in BatchResultTest.paratypes])
     ),
     (
-        "\n".join(a for a,b in interleaved(RunResultTest.paratypes, RunResultTest.contratypes)),
-        JobResult(runs = [b for a,b in RunResultTest.paratypes])
+        "\n".join(a for a,b in interleaved(BatchResultTest.paratypes, BatchResultTest.contratypes)),
+        JobResult(runs = [b for a,b in BatchResultTest.paratypes])
     )]
     contratypes = []
 
