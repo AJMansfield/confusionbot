@@ -1,8 +1,19 @@
+import logging
+log = logging.getLogger("confusionbot.parselog")
+import abc
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import ClassVar
+from typing import Any, ClassVar, Iterable
 import warnings
+
+class Collatable(abc.ABC):
+    @abc.abstractmethod
+    def keys(self) -> dict[str, Any]: ...
+
+    @abc.abstractmethod
+    def entries(self) -> 'Iterable[Collatable] | None': ...
+
 
 class TestOutcome(str, Enum):
     PASS = "pass"
@@ -10,7 +21,7 @@ class TestOutcome(str, Enum):
     FAIL = "FAIL"
 
 @dataclass
-class TestResult:
+class TestResult(Collatable):
     outcome: TestOutcome
     test: str
     unittest_ran: int|None = None
@@ -23,7 +34,7 @@ class TestResult:
 
     unittest_re: ClassVar[str] = r"unittest: (?:(?:(?P<unittest_ran>\d+) ran|(?P<unittest_skipped>\d+) skipped|(?P<unittest_failed>\d+) failed)(?:, )?){1,3}"
     overall_re: ClassVar[str] = re.compile(
-        r"^(?P<outcome>pass|skip|FAIL) *(?P<test>.+?) ?(?:\(" + unittest_re + r"\))? ?$",
+        r"^(?P<outcome>pass|skip|FAIL) *(?P<test>[-/_0-9a-zA-Z].+\.py?) ?(?:\(" + unittest_re + r"\))? ?$",
         re.MULTILINE
     )
 
@@ -40,9 +51,14 @@ class TestResult:
         self.unittest_skipped = self.unittest_skipped and int(self.unittest_skipped)
         self.unittest_failed = self.unittest_failed and int(self.unittest_failed)
 
+    def keys(self):
+        return {'test': self.test, 'outcome': self.outcome}
+    def entries(self):
+        return None
+
 
 @dataclass
-class RunResult:
+class BatchResult(Collatable):
     cmdline: str
     platform: str
     tests: list[TestResult]
@@ -77,7 +93,7 @@ class RunResult:
     failed_re: ClassVar[re.Pattern] = re.compile(r"^(?P<n_failed>\d+) tests failed: (?P<tests_failed>.*?) ?$")
 
     @classmethod
-    def parse(cls, input:str) -> 'RunResult':
+    def parse(cls, input:str) -> 'BatchResult':
         lines = input.splitlines()
         test_results = []
         run_result = {'tests': test_results}
@@ -88,7 +104,8 @@ class RunResult:
                 line_num += 1
                 break
             else:
-                warnings.warn(cls.LinesSkipped(lines[line_num], line_num, cls.cmdline_re))
+                log.warning("line skipped: %r", cls.LinesSkipped(lines[line_num], line_num, cls.cmdline_re))
+                # warnings.warn(cls.LinesSkipped(lines[line_num], line_num, cls.cmdline_re))
                 line_num += 1
         else:
             raise cls.NotValid(lines, -1, cls.cmdline_re)
@@ -148,16 +165,32 @@ class RunResult:
         self.n_failed = int(self.n_failed) if isinstance(self.n_failed, str) else self.n_failed
         self.tests_failed = self.tests_failed.split(" ") if isinstance(self.tests_failed, str) else self.tests_failed
 
+    def validate(self):
+        return ( True
+            and len(self.tests) == self.n_performed
+            and self.n_performed == self.n_passed + self.n_failed + self.n_skipped
+            and len(self.tests_skipped) == self.n_skipped
+            and len(self.tests_failed) == self.n_failed
+        )
+
+    def keys(self):
+        return {'cmdline': self.cmdline, 'platform':self.platform, 'batch_failures':self.n_failed}
+    def entries(self):
+        return self.tests
+
 @dataclass
-class JobResult:
-    runs: list[RunResult]
+class JobResult(Collatable):
+    runs: list[BatchResult]
+    run: str|None = None
+    job: str|None = None
+    job_failures: int|None = None
 
     demark_re = re.compile(
         r"\n?".join([
-            RunResult.cmdline_re.pattern,
-            r"(?:" + RunResult.trash1_re.pattern + r")?",
-            r"(?:" + RunResult.trash2_re.pattern + r")?",
-            RunResult.platform_re.pattern,
+            BatchResult.cmdline_re.pattern,
+            r"(?:" + BatchResult.trash1_re.pattern + r")?",
+            r"(?:" + BatchResult.trash2_re.pattern + r")?",
+            BatchResult.platform_re.pattern,
             TestResult.overall_re.pattern,
         ]),
         flags = re.MULTILINE,
@@ -167,7 +200,18 @@ class JobResult:
     def parse(cls, input:str) -> 'JobResult':
         runs = []
         for demark in cls.demark_re.finditer(input):
-            runs.append(
-                RunResult.parse(input[demark.start():])
-            )
+            sub_input = input[demark.start():]
+            try:
+                result = BatchResult.parse(sub_input)
+            except BatchResult.NotValid as e:
+                log.error("invalid run: %r", e)
+            else:
+                runs.append(result)
         return JobResult(runs=runs)
+    
+    def __post_init__(self):
+        self.job_failures = sum(run.n_failed for run in self.runs)
+    def keys(self):
+        return {'run': self.run, 'job':self.job, 'job_failures':self.job_failures}
+    def entries(self):
+        return self.runs
