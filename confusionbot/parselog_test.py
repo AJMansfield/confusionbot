@@ -3,6 +3,7 @@ from typing import Generic, TypeVar
 import abc
 import unittest
 import dataclasses
+import warnings
 
 T = TypeVar("T")
 
@@ -67,7 +68,12 @@ class TestResultTest(BaseTest.ParseTypology):
         ("FAIL",                                 TestResult.NotValid),
     ]
 
+
 class RunResultTest(BaseTest.ParseTypology):
+    def setUp(self):
+        warnings.filterwarnings(action="ignore", category=RunResult.LinesSkipped)
+        return super().setUp()
+    
     parse = RunResult.parse
     paratypes = [(
         """\
