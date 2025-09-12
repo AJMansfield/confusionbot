@@ -77,6 +77,37 @@ class RunResultTest(BaseTest.ParseTypology):
     parse = RunResult.parse
     paratypes = [(
         """\
+Run source tools/ci.sh && ci_unix_standard_run_tests
+  source tools/ci.sh && ci_unix_standard_run_tests
+  shell: /usr/bin/bash -e {0}
+make: Entering directory '/home/runner/work/micropython/micropython/ports/unix'
+Use make V=1 or set BUILD_VERBOSE in your environment to increase build verbosity.
+ulimit -n 1024 && cd /home/anson/mpy/micropython/tests && MICROPY_MICROPYTHON='/home/anson/mpy/micropython/ports/unix/build-USER/micropython' ./run-tests.py --result-dir /home/anson/mpy/micropython/tests/results/unix-USER -i basics/class
+platform=linux arch=x64 thread=unsafe float=64-bit unicode
+pass  basics/class2.py 
+pass  basics/class_inherit1.py 
+pass  basics/class_setname_hazard.py 
+3 tests performed (3 individual testcases)
+3 tests passed
+""",
+        RunResult(
+            cmdline = "ulimit -n 1024 && cd /home/anson/mpy/micropython/tests && MICROPY_MICROPYTHON='/home/anson/mpy/micropython/ports/unix/build-USER/micropython' ./run-tests.py --result-dir /home/anson/mpy/micropython/tests/results/unix-USER -i basics/class",
+            platform = "platform=linux arch=x64 thread=unsafe float=64-bit unicode",
+            tests = [
+                TestResult(outcome=TestOutcome.PASS, test="basics/class2.py",),
+                TestResult(outcome=TestOutcome.PASS, test="basics/class_inherit1.py",),
+                TestResult(outcome=TestOutcome.PASS, test="basics/class_setname_hazard.py"),
+            ],
+            n_performed = 3,
+            n_testcases = 3,
+            n_passed = 3,
+            n_skipped = 0,
+            tests_skipped = [],
+            n_failed = 0,
+            tests_failed = [],
+        )
+    ),(
+        """\
 cd ../../tests && MICROPY_MICROPYTHON=../ports/unix/build-coverage/micropython ./run-tests.py
 platform=linux arch=x64 thread=unsafe float=64-bit unicode
 pass  basics/builtin_override.py 
