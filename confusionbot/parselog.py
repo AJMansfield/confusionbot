@@ -16,24 +16,19 @@ class TestResult:
     unittest_skipped: int|None = None
     unittest_failed: int|None = None
 
+    class NotValid(Exception):
+        pass
+
     unittest_re: ClassVar[str] = r"unittest: (?:(?:(?P<unittest_ran>\d+) ran|(?P<unittest_skipped>\d+) skipped|(?P<unittest_failed>\d+) failed)(?:, )?){1,3}"
     overall_re: ClassVar[str] = r"^(?P<outcome>pass|skip|FAIL) *(?P<test>.*?) (?:\(" + unittest_re + r"\))? *$"
     regex: ClassVar[re.Pattern] = re.compile(overall_re, re.MULTILINE)
 
-    class NotValid(Exception):
-        pass
-
     @classmethod
-    def parse(cls, input:str):
+    def parse(cls, input:str) -> 'TestResult':
         if m := cls.regex.match(input):
             return cls(**m.groupdict())
         else:
-            raise cls.NotValid
-
-    @classmethod
-    def parse_all(cls, input:str):
-        for m in cls.regex.finditer(input):
-            yield cls(**m.groupdict())
+            raise cls.NotValid(input)
 
     def __post_init__(self):
         self.outcome = TestOutcome(self.outcome)
