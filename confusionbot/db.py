@@ -8,23 +8,6 @@ from playhouse.shortcuts import model_to_dict, dict_to_model
 
 logs_db = SqliteDatabase("logs.sqlite3")
 
-class Status(enum.IntEnum):
-    completed       = enum.auto()
-    action_required = enum.auto()
-    cancelled       = enum.auto()
-    failure         = enum.auto()
-    neutral         = enum.auto()
-    skipped         = enum.auto()
-    stale           = enum.auto()
-    success         = enum.auto()
-    timed_out       = enum.auto()
-    in_progress     = enum.auto()
-    queued          = enum.auto()
-    requested       = enum.auto()
-    waiting         = enum.auto()
-    pending         = enum.auto()
-    startup_failure = enum.auto()
-
 class EnumField(Field):
     field_type = 'int'
     def __init__(self, *a, enum:type[enum.Enum]=None, **k):
@@ -62,6 +45,23 @@ class GithubApiModel(Generic[M], Model):
     def from_api(cls, value: M) -> Self:
         return dict_to_model(cls, value.raw_data, ignore_unknown=True)
 
+class Status(enum.IntEnum):
+    completed       = enum.auto()
+    action_required = enum.auto()
+    cancelled       = enum.auto()
+    failure         = enum.auto()
+    neutral         = enum.auto()
+    skipped         = enum.auto()
+    stale           = enum.auto()
+    success         = enum.auto()
+    timed_out       = enum.auto()
+    in_progress     = enum.auto()
+    queued          = enum.auto()
+    requested       = enum.auto()
+    waiting         = enum.auto()
+    pending         = enum.auto()
+    startup_failure = enum.auto()
+
 class Run(GithubApiModel, api=github.WorkflowRun.WorkflowRun):
     id             = IntegerField(primary_key=True)
     head_sha       = CharField(50)
@@ -95,6 +95,7 @@ class Job(GithubApiModel, api=github.WorkflowJob.WorkflowJob):
 
     steps: 'Iterable[Step]'
     logs: 'Iterable[Log]'
+    tests: 'Iterable[Test]'
 
     class Meta:
         database = logs_db
@@ -109,6 +110,8 @@ class Step(GithubApiModel, api=github.WorkflowStep.WorkflowStep):
     completed_at = DateTimeField()
     job          = ForeignKeyField(Job, backref="steps")
 
+    tests: 'Iterable[Test]'
+
     class Meta:
         database = logs_db
         primary_key = CompositeKey('job', 'number')
@@ -117,12 +120,34 @@ class Step(GithubApiModel, api=github.WorkflowStep.WorkflowStep):
 class Log(Model):
     job  = ForeignKeyField(Job, backref="logs")
     data = BlobField()
-    
+
+    tests: 'Iterable[Test]'
+
     class Meta:
         database = logs_db
         only_save_dirty = False
 
+class Outcome(enum.IntEnum):
+    PASS = enum.auto()
+    SKIP = enum.auto()
+    FAIL = enum.auto()
+
+class Test(Model):
+    job         = ForeignKeyField(Job, backref="tests")
+    step_number = IntegerField()
+    log         = ForeignKeyField(Log, backref="tests")
+    run_at      = DateTimeField()
+    name        = CharField(50)
+    outcome     = EnumField(enum=Outcome)
+
+    class Meta:
+        database = logs_db
+        only_save_dirty = False
+        constraints = [
+            SQL('FOREIGN KEY(job_id, step_number) REFERENCES step(job_id, number)'),
+        ]
+
     
 def create_tables():
     with logs_db:
-        logs_db.create_tables([Run, Job, Step, Log])
+        logs_db.create_tables([Run, Job, Step, Log, Test])
