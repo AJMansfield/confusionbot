@@ -58,6 +58,7 @@ class TestResultTest(BaseTest.ParseTypology):
         ("pass  extmod/machine1.py (unittest: 3 ran) ",                  TestResult(outcome=TestOutcome.PASS, test="extmod/machine1.py",          unittest_ran=3)                  ),
         ("pass  micropython/class_del.py (unittest: 6 ran, 1 skipped) ", TestResult(outcome=TestOutcome.PASS, test="micropython/class_del.py",    unittest_ran=6, unittest_skipped=1) ),
         ("FAIL  thread/stress_aes.py ",                                  TestResult(outcome=TestOutcome.FAIL, test="thread/stress_aes.py",        )                                ),
+        ("FAIL  micropython/class_del.py (unittest: 7 ran, 0 failures, 1 errors)", TestResult(outcome=TestOutcome.FAIL, test="micropython/class_del.py", unittest_ran=7, unittest_failures=0, unittest_errors=1))
     ]
     contratypes = [
         ("pass",                                 TestResult.NotValid),
@@ -216,11 +217,11 @@ class JobResultTest(BaseTest.ParseTypology):
     parse = JobResult.parse
     paratypes = [(
         "\n".join(a for a,b in BatchResultTest.paratypes),
-        JobResult(runs = [b for a,b in BatchResultTest.paratypes])
+        JobResult(batches = [b for a,b in BatchResultTest.paratypes])
     ),
     (
         "\n".join(a for a,b in interleaved(BatchResultTest.paratypes, BatchResultTest.contratypes)),
-        JobResult(runs = [b for a,b in BatchResultTest.paratypes])
+        JobResult(batches = [b for a,b in BatchResultTest.paratypes])
     )]
     contratypes = []
 

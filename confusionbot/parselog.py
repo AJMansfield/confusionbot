@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, ClassVar, Iterable
 import warnings
+import string
+printable = set(string.printable)
 
 class Collatable(abc.ABC):
     @abc.abstractmethod
@@ -13,6 +15,9 @@ class Collatable(abc.ABC):
 
     @abc.abstractmethod
     def entries(self) -> 'Iterable[Collatable] | None': ...
+
+    @abc.abstractmethod
+    def count(self) -> int: ...
 
 
 class TestOutcome(str, Enum):
@@ -26,13 +31,14 @@ class TestResult(Collatable):
     test: str
     unittest_ran: int|None = None
     unittest_skipped: int|None = None
-    unittest_failed: int|None = None
+    unittest_failures: int|None = None
+    unittest_errors: int|None = None
 
     @dataclass
     class NotValid(Exception):
         line: str
 
-    unittest_re: ClassVar[str] = r"unittest: (?:(?:(?P<unittest_ran>\d+) ran|(?P<unittest_skipped>\d+) skipped|(?P<unittest_failed>\d+) failed)(?:, )?){1,3}"
+    unittest_re: ClassVar[str] = r"unittest: (?:(?:(?P<unittest_ran>\d+) ran|(?P<unittest_skipped>\d+) skipped|(?P<unittest_failures>\d+) failures|(?P<unittest_errors>\d+) errors)(?:, )?){1,4}"
     overall_re: ClassVar[str] = re.compile(
         r"^(?P<outcome>pass|skip|FAIL) *(?P<test>[-/_0-9a-zA-Z].+\.py?) ?(?:\(" + unittest_re + r"\))? ?$",
         re.MULTILINE
@@ -49,12 +55,15 @@ class TestResult(Collatable):
         self.outcome = TestOutcome(self.outcome)
         self.unittest_ran = self.unittest_ran and int(self.unittest_ran)
         self.unittest_skipped = self.unittest_skipped and int(self.unittest_skipped)
-        self.unittest_failed = self.unittest_failed and int(self.unittest_failed)
+        self.unittest_failures = self.unittest_failures and int(self.unittest_failures)
+        self.unittest_errors = self.unittest_errors and int(self.unittest_errors)
 
     def keys(self):
         return {'test': self.test, 'outcome': self.outcome}
     def entries(self):
         return None
+    def count(self):
+        return 1
 
 
 @dataclass
@@ -108,7 +117,7 @@ class BatchResult(Collatable):
                 # warnings.warn(cls.LinesSkipped(lines[line_num], line_num, cls.cmdline_re))
                 line_num += 1
         else:
-            raise cls.NotValid(lines, -1, cls.cmdline_re)
+            raise cls.NotValid(lines, line_num, cls.cmdline_re)
         
         if line_num < len(lines) and (m := cls.trash1_re.match(lines[line_num])):
             run_result.update(m.groupdict())
@@ -125,15 +134,34 @@ class BatchResult(Collatable):
             raise cls.NotValid(lines[line_num], line_num, cls.platform_re)
 
         while line_num < len(lines):
+            line = lines[line_num]
             try:
-                result = TestResult.parse(lines[line_num])
-            except TestResult.NotValid:
-                break
-            else:
+                result = TestResult.parse(line)
                 test_results.append(result)
                 line_num += 1
+                continue
+            except TestResult.NotValid as e:
+                if cls.performed_re.match(lines[line_num]):
+                    break # just the performed line, move on!
+                
+                if not line.strip():
+                    log.warning("blank")
+                    line_num += 1
+                    continue
+
+                filtered = ''.join(filter(lambda x: x in printable, line))
+                if len(filtered) < len(line):
+                    log.warning("non-printable characters around: %s", filtered)
+                    lines[line_num] = filtered
+                    # try to re-parse
+                    continue
+
+                log.warning("invalid test line: %s", filtered)
+                line_num += 1
+                continue
+
         else:
-            raise cls.NotValid(lines, -1, TestResult.regex)
+            raise cls.NotValid(lines, line_num, TestResult.overall_re)
         
         if line_num < len(lines) and (m := cls.performed_re.match(lines[line_num])):
             run_result.update(m.groupdict())
@@ -174,16 +202,20 @@ class BatchResult(Collatable):
         )
 
     def keys(self):
-        return {'cmdline': self.cmdline, 'platform':self.platform, 'batch_failures':self.n_failed}
+        return {'cmdline': self.cmdline, 'platform':self.platform, 'batch_failures':self.n_failed, 'batch_passes':self.n_passed}
     def entries(self):
         return self.tests
+    def count(self):
+        return len(self.tests)
 
 @dataclass
 class JobResult(Collatable):
-    runs: list[BatchResult]
+    batches: list[BatchResult]
     run: str|None = None
     job: str|None = None
-    job_failures: int|None = None
+    job_failures: int = None
+    job_passes: int = None
+    job_batches: int = None
 
     demark_re = re.compile(
         r"\n?".join([
@@ -207,11 +239,15 @@ class JobResult(Collatable):
                 log.error("invalid run: %r", e)
             else:
                 runs.append(result)
-        return JobResult(runs=runs)
+        return JobResult(batches=runs)
     
     def __post_init__(self):
-        self.job_failures = sum(run.n_failed for run in self.runs)
+        self.job_failures = sum(batch.n_failed for batch in self.batches)
+        self.job_passes = sum(batch.n_passed for batch in self.batches)
+        self.job_batches = len(self.batches)
     def keys(self):
-        return {'run': self.run, 'job':self.job, 'job_failures':self.job_failures}
+        return {'run': self.run, 'job':self.job, 'job_failures':self.job_failures, 'job_passes':self.job_passes, 'job_batches':self.job_batches}
     def entries(self):
-        return self.runs
+        return self.batches
+    def count(self):
+        return sum(run.count() for run in self.batches)
