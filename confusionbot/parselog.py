@@ -35,12 +35,13 @@ class TestResult(Collatable):
     unittest_errors: int|None = None
 
     @dataclass
-    class NotValid(Exception):
+    class NotValid(ValueError):
         line: str
 
     unittest_re: ClassVar[str] = r"unittest: (?:(?:(?P<unittest_ran>\d+) ran|(?P<unittest_skipped>\d+) skipped|(?P<unittest_failures>\d+) failures|(?P<unittest_errors>\d+) errors)(?:, )?){1,4}"
-    overall_re: ClassVar[str] = re.compile(
-        r"^(?P<outcome>pass|skip|FAIL) *(?P<test>[-/_0-9a-zA-Z].+\.py?) ?(?:\(" + unittest_re + r"\))? ?$",
+    testname_re: ClassVar[str] = r"(?:[0-9a-zA-Z][-/_0-9a-zA-Z]*)/[0-9a-zA-Z][-_0-9a-zA-Z]*\.py"
+    overall_re: ClassVar[re.Pattern] = re.compile(
+        r"^(?P<outcome>pass|skip|FAIL) *(?P<test>" + testname_re + r") ?(?:\(" + unittest_re + r"\))? ?$",
         re.MULTILINE
     )
 
@@ -80,7 +81,7 @@ class BatchResult(Collatable):
     tests_failed: list[str] = field(default_factory=list)
 
     @dataclass
-    class NotValid(Exception):
+    class NotValid(ValueError):
         line: str
         line_no: int
         expr: str = None
