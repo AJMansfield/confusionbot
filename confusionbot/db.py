@@ -63,48 +63,51 @@ class GithubApiModel(Generic[M], Model):
         return dict_to_model(cls, value.raw_data, ignore_unknown=True)
 
 class Run(GithubApiModel, api=github.WorkflowRun.WorkflowRun):
-    id           : int      = IntegerField(primary_key=True)
-    head_sha     : str      = CharField(50)
-    head_branch  : str      = CharField(50)
-    status       : Status   = EnumField(enum=Status)
-    conclusion   : Status   = EnumField(enum=Status)
-    created_at   : datetime = DateTimeField()
-    run_started_at:datetime = DateTimeField()
-    updated_at   : datetime = DateTimeField()
-    name         : str      = CharField(50)
-    url          : str      = CharField(100)
-    jobs         : 'Iterable[Job]'
+    id             = IntegerField(primary_key=True)
+    head_sha       = CharField(50)
+    head_branch    = CharField(50)
+    status         = EnumField(enum=Status)
+    conclusion     = EnumField(enum=Status)
+    created_at     = DateTimeField()
+    run_started_at = DateTimeField()
+    updated_at     = DateTimeField()
+    name           = CharField(50)
+    url            = CharField(100)
+
+    jobs: 'Iterable[Job]'
 
     class Meta:
         database = logs_db
         only_save_dirty = False
 
 class Job(GithubApiModel, api=github.WorkflowJob.WorkflowJob):
-    id           : int      = IntegerField(primary_key=True)
-    run_id       : int      = ForeignKeyField(Run, backref="jobs")
-    head_sha     : str      = CharField(50)
-    head_branch  : str      = CharField(50)
-    status       : Status   = EnumField(enum=Status)
-    conclusion   : Status   = EnumField(enum=Status)
-    created_at   : datetime = DateTimeField()
-    started_at   : datetime = DateTimeField()
-    completed_at : datetime = DateTimeField()
-    name         : str      = CharField(50)
-    url          : str      = CharField(100)
-    steps        : 'Iterable[Step]'
+    id           = IntegerField(primary_key=True)
+    run_id       = ForeignKeyField(Run, backref="jobs")
+    head_sha     = CharField(50)
+    head_branch  = CharField(50)
+    status       = EnumField(enum=Status)
+    conclusion   = EnumField(enum=Status)
+    created_at   = DateTimeField()
+    started_at   = DateTimeField()
+    completed_at = DateTimeField()
+    name         = CharField(50)
+    url          = CharField(100)
+
+    steps: 'Iterable[Step]'
+    logs: 'Iterable[Log]'
 
     class Meta:
         database = logs_db
         only_save_dirty = False
     
 class Step(GithubApiModel, api=github.WorkflowStep.WorkflowStep):
-    name         : str      = CharField(50)
-    status       : Status   = EnumField(enum=Status)
-    conclusion   : Status   = EnumField(enum=Status)
-    number       : int      = IntegerField()
-    started_at   : datetime = DateTimeField()
-    completed_at : datetime = DateTimeField()
-    job          : Job      = ForeignKeyField(Job, backref="steps")
+    name         = CharField(50)
+    status       = EnumField(enum=Status)
+    conclusion   = EnumField(enum=Status)
+    number       = IntegerField()
+    started_at   = DateTimeField()
+    completed_at = DateTimeField()
+    job          = ForeignKeyField(Job, backref="steps")
 
     class Meta:
         database = logs_db
@@ -112,8 +115,8 @@ class Step(GithubApiModel, api=github.WorkflowStep.WorkflowStep):
         only_save_dirty = False
 
 class Log(Model):
-    job          : Job      = ForeignKeyField(Job, backref="logs")
-    data         : bytes    = BlobField()
+    job  = ForeignKeyField(Job, backref="logs")
+    data = BlobField()
     
     class Meta:
         database = logs_db
