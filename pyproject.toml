@@ -15,6 +15,7 @@ dependencies = [
     "PyGithub",
     "cython",
     "peewee",
+    "tqdm",
 ]
 
 [build-system]
