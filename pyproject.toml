@@ -16,6 +16,9 @@ dependencies = [
     "cython",
     "peewee",
     "tqdm",
+    "aiohttp[speedups]",
+    "numpy",
+    "apsw",
 ]
 
 [build-system]
