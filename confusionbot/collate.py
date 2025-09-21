@@ -6,10 +6,7 @@ log = logging.getLogger("confusionbot.collate")
 
 
 def collect_obj(obj: Collatable) -> Generator[dict[str,Any], None, None]:
-    try:
-        keys = obj.keys()
-    except AttributeError:
-        breakpoint()
+    keys = obj.keys()
     entries = obj.entries()
     if entries is None:
         yield keys
@@ -26,9 +23,12 @@ class TestResultRow:
     run: str
     job: str
     job_failures: int
+    job_passes: int
+    job_batches: int
     cmdline: str
     platform: str
     batch_failures: int
+    batch_passes: int
     test: str
     outcome: TestOutcome
 
@@ -36,4 +36,8 @@ class TestResultRow:
     def collect(cls, entries: Iterable[JobResult]) -> Generator[Self,None,None]:
         for keys in collect_entries(entries):
             yield cls(**keys)
+
+    @classmethod
+    def count(cls, entries: Iterable[JobResult]) -> int:
+        return sum(e.count() for e in entries)
 
