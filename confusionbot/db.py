@@ -5,6 +5,9 @@ import github.Requester, github.WorkflowStep, github.WorkflowJob, github.Workflo
 import peewee
 from peewee import *
 from playhouse.shortcuts import model_to_dict, dict_to_model
+import os
+from github import Auth, Github
+
 
 logs_db = SqliteDatabase("logs.sqlite3")
 
@@ -151,3 +154,9 @@ class Test(Model):
 def create_tables():
     with logs_db:
         logs_db.create_tables([Run, Job, Step, Log, Test])
+
+
+if __name__ == "__main__":
+    auth = Auth.Token(os.environ["CONFUSIONBOT_TOKEN"])
+    g = Github(auth=auth, seconds_between_requests=0.0)
+    repo = g.get_repo("micropython/micropython")
