@@ -25,57 +25,57 @@ class ConfusionMatrix:
 
     @property
     @nan_guard
-    def p(self):
-        """Total Positive."""
+    def ap(self):
+        """Total of Actual Positive."""
         return self.tp + self.fn
 
     @property
     @nan_guard
-    def n(self):
-        """Total Negative."""
+    def an(self):
+        """Total of Actual Negative."""
         return self.fp + self.tn
 
     @property
     @nan_guard
     def pp(self):
-        """Total Predicted Positive."""
+        """Total of Predicted Positive."""
         return self.tp + self.fp
 
     @property
     @nan_guard
     def pn(self):
-        """Total Predicted Negative."""
+        """Total of Predicted Negative."""
         return self.fn + self.tn
     
     @property
     @nan_guard
     def pop(self):
-        """Total Population."""
+        """Total of All Population."""
         return self.tp + self.fp + self.tn + self.fn
 
     @property
     @nan_guard
     def tpr(self):
         """True Positive Rate."""
-        return self.tp / self.p
+        return self.tp / self.ap
     
     @property
     @nan_guard
     def tnr(self):
         """True Negative Rate."""
-        return self.tn / self.n
+        return self.tn / self.an
     
     @property
     @nan_guard
     def fpr(self):
         """False Positive Rate, i.a. Type I error rate."""
-        return self.fp / self.n
+        return self.fp / self.an
     
     @property
     @nan_guard
     def fnr(self):
         """False Negative Rate, i.a. Type II error rate."""
-        return self.fn / self.p
+        return self.fn / self.ap
     
     @property
     @nan_guard
