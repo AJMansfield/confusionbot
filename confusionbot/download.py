@@ -9,6 +9,7 @@ import os
 from github import Auth, Github
 from github.Requester import Requester
 from github.GithubException import GithubException
+from github.Repository import Repository
 import requests
 
 def download_workflow_info(wf: Workflow):
@@ -116,11 +117,15 @@ def split_workflow_logs():
                 db.Test.bulk_create(results)
                 row_progress.update(len(results))
 
+def download_diff(repo: Repository, head_sha: str):
+    return repo.compare("master", head_sha)
+    
 
-# if __name__ == "__main__":
-#     auth = Auth.Token(os.environ["CONFUSIONBOT_TOKEN"])
-#     g = Github(auth=auth, seconds_between_requests=0.0)
-#     repo = g.get_repo("micropython/micropython")
-#     wf = get_workflow_by_name(repo, "unix port")
-#     rq = g.requester
+
+if __name__ == "__main__":
+    auth = Auth.Token(os.environ["CONFUSIONBOT_TOKEN"])
+    g = Github(auth=auth, seconds_between_requests=0.0)
+    repo = g.get_repo("micropython/micropython")
+    wf = get_workflow_by_name(repo, "unix port")
+    rq = g.requester
 
